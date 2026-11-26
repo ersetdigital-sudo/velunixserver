@@ -7,9 +7,9 @@ import { Footer } from "@/components/sections/Footer";
 import { OrderForm } from "@/components/sections/OrderForm";
 import { Breadcrumb, breadcrumbJsonLd } from "@/components/ui/Breadcrumb";
 import { rupiah } from "@/lib/format";
-import { GAME_META, PPOB_META, isPpob } from "@/lib/ppob";
+import { GAME_META, ICON_PATHS, PPOB_META, isPpob } from "@/lib/ppob";
 import { site } from "@/lib/site";
-import { getService, pickQris } from "@/lib/storefront";
+import { getService, getStorefront, pickQris } from "@/lib/storefront";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -39,10 +39,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 export default async function TopUpPage({ params }: PageProps) {
   const { slug } = await params;
   const { service, brand, methods } = await getService(slug);
   if (!service) notFound();
+  const store = await getStorefront();
 
   const qris = pickQris(methods);
   const ppob = service.kind === "ppob" && isPpob(service.slug);
@@ -67,72 +76,112 @@ export default async function TopUpPage({ params }: PageProps) {
         "Status pesanan bisa dilacak pakai kode invoice",
       ];
 
+  const others = [...store.games, ...store.ppob].filter((item) => item.slug !== service.slug);
+
+  const aside = (
+    <div key="service-card" className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#2b2b2b] via-[#232323] to-[#1d1d1d] p-5 lg:p-7">
+      <div className="glow" style={{ width: 260, height: 260, background: "#F5B700", top: -120, right: -90, opacity: 0.2 }} />
+      <div className="relative flex items-center gap-4 lg:flex-col lg:items-start lg:gap-6">
+        <div className="grid min-h-16 min-w-16 shrink-0 place-items-center rounded-2xl bg-ink/70 px-4 ring-1 ring-gold/30 lg:min-h-20 lg:min-w-20">
+          {gameMeta ? (
+            <Image
+              src={gameMeta.logo}
+              alt={`Logo ${service.name}`}
+              width={gameMeta.width}
+              height={gameMeta.height}
+              className="h-auto max-h-10 w-auto max-w-[116px] object-contain lg:max-h-12"
+              sizes="120px"
+            />
+          ) : (
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#F5B700"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: ICON_PATHS[ppobMeta?.icon ?? "wallet"] }}
+            />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[.25em] text-white/40">{ppob ? "PPOB" : "Top Up Game"}</p>
+          <h1 className="mt-1.5 font-display text-2xl font-semibold leading-tight sm:text-3xl lg:text-4xl">{service.name}</h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Mulai <span className="font-semibold tabular-nums text-gold">{rupiah(service.from)}</span>
+            <span className="mx-1.5 text-white/20">·</span>
+            {service.items.length} pilihan
+          </p>
+        </div>
+      </div>
+
+      <p className="relative mt-5 hidden text-sm font-light leading-relaxed text-muted lg:block">
+        {ppobMeta ? ppobMeta.desc : `Isi User ID${service.inputs[1] ? " dan Zone ID" : ""}, pilih paket, lalu bayar. Pesananmu langsung tercatat.`}
+      </p>
+
+      <ul className="relative mt-5 hidden space-y-3 text-sm text-white/65 lg:block">
+        {bullets.map((text) => (
+          <li key={text} className="flex gap-3">
+            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gold/15 text-gold">
+              <CheckIcon />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ul>
+
+      <div className="relative mt-4 flex flex-wrap gap-2 lg:hidden">
+        {["Bayar QRIS", ppob ? "Harga di awal" : "Tanpa login", "Bisa dilacak"].map((chip) => (
+          <span key={chip} className="rounded-full bg-white/[.06] px-3 py-1 text-[11px] text-white/60 ring-1 ring-white/10">
+            {chip}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <Header />
       <main className="flex-1">
-        <section className="relative overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
-          <div className="glow" style={{ width: 420, height: 420, background: "#F5B700", top: "10%", left: -140, opacity: 0.16 }} />
-          <div className="relative max-w-5xl mx-auto px-5 grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-16 items-start">
-            <div className="min-w-0">
-              <Breadcrumb items={crumbs} className="mb-4" />
-              <p className="text-[11px] tracking-[.25em] uppercase text-white/40">{ppob ? "PPOB" : "Top Up"}</p>
-              <h1 className="mt-3 font-display h-sec font-semibold">
-                {service.name}
-                <br />
-                <span className="gold-text">Mulai {rupiah(service.from)}</span>
-              </h1>
-              <p className="mt-5 text-muted text-sm font-light max-w-sm">
-                {ppobMeta ? ppobMeta.desc : `${service.items.length} pilihan nominal. Isi User ID${service.inputs[1] ? " dan Zone ID" : ""}, pilih paket, lalu bayar.`}
-              </p>
-              <ul className="mt-8 space-y-3 text-sm text-white/60">
-                {bullets.map((text) => (
-                  <li key={text} className="flex gap-3">
-                    <span className="text-gold shrink-0">✓</span> {text}
-                  </li>
-                ))}
-              </ul>
-
-              {gameMeta && (
-                <div className="mt-8 hidden lg:block">
-                  <div className="logo-wrap !h-auto justify-start">
-                    <Image
-                      src={gameMeta.logo}
-                      alt={`Logo ${service.name}`}
-                      width={gameMeta.width}
-                      height={gameMeta.height}
-                      className="w-auto h-auto"
-                      sizes="120px"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
+        <section className="relative overflow-hidden pb-32 pt-24 md:pt-32 lg:pb-20">
+          <div className="glow" style={{ width: 460, height: 460, background: "#F5B700", top: "6%", left: -160, opacity: 0.13 }} />
+          <div className="glow" style={{ width: 380, height: 380, background: "#C99700", top: "40%", right: -160, opacity: 0.08 }} />
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-5">
+            <Breadcrumb items={crumbs} className="mb-5" />
             <OrderForm
               service={service}
               brandSlug={brand?.slug ?? ""}
               qrisMethodId={qris?.id ?? null}
               qrisUrl={brand?.qris_image_url ?? null}
+              aside={aside}
             />
           </div>
         </section>
 
-        <section className="sect relative overflow-hidden border-t border-white/5">
-          <div className="max-w-4xl mx-auto px-5 text-center relative">
-            <div
-              className="glow"
-              style={{ width: 400, height: 400, background: "#F5B700", top: -120, left: "50%", transform: "translateX(-50%)", opacity: 0.16 }}
-            />
-            <h2 className="relative font-display h-cta font-semibold leading-tight">
-              Butuh <span className="gold-text">layanan lain</span>?
-            </h2>
-            <p className="relative mt-5 text-muted font-light">Game dan PPOB lainnya tersedia dengan cara bayar yang sama.</p>
-            <Link href="/#game" className="relative inline-block mt-8 btn-gold font-semibold px-8 py-3.5 rounded-full transition">
-              Lihat Semua Layanan
-            </Link>
-          </div>
-        </section>
+        {others.length > 0 && (
+          <section className="border-t border-white/5 py-12 lg:pb-16">
+            <div className="mx-auto max-w-6xl px-4 sm:px-5">
+              <h2 className="font-display text-xl font-semibold">Layanan lainnya</h2>
+              <p className="mt-1 text-sm text-muted">Game dan PPOB lain dengan cara bayar yang sama.</p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {others.map((item) => (
+                  <Link
+                    key={item.slug}
+                    href={`/top-up/${item.slug}`}
+                    className="inline-flex items-center gap-2 rounded-full bg-panel px-4 py-2.5 text-sm font-medium text-white/75 ring-1 ring-white/10 transition hover:text-white hover:ring-gold/50"
+                  >
+                    {item.name}
+                    <span className="text-[11px] tabular-nums text-gold">{rupiah(item.from)}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </main>
       <Footer />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(crumbs)) }} />

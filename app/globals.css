@@ -211,25 +211,54 @@
     transform: none;
   }
 
-  /* Checkout sheet */
+  /* Kartu checkout: sheet dari bawah di ponsel, dialog lebar di desktop */
   .pay-card {
     width: 100%;
-    background: linear-gradient(170deg, #242424, #1C1C1C);
+    background: linear-gradient(170deg, #272727, #1C1C1C);
     border: 1px solid rgba(245, 183, 0, 0.22);
-    border-radius: 26px;
-    padding: 26px 22px;
     box-shadow: 0 40px 120px -40px rgba(245, 183, 0, 0.35);
-    animation: sheetIn 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
+    animation: sheetUp 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
   }
-  @keyframes sheetIn {
+  @keyframes sheetUp {
     from {
       opacity: 0;
-      transform: translateY(26px) scale(0.98);
+      transform: translateY(36px) scale(0.985);
     }
     to {
       opacity: 1;
       transform: none;
     }
+  }
+
+  /* Tombol bayar: tanpa aturan lebar penuh, dipakai di bar bawah ponsel */
+  .btn-pay {
+    background: linear-gradient(100deg, #F5B700, #FFD24D);
+    color: #1C1C1C;
+    box-shadow: 0 10px 34px -12px rgba(245, 183, 0, 0.5);
+    transition: filter 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-pay:hover {
+    filter: brightness(1.07);
+  }
+  .btn-pay:active {
+    transform: scale(0.98);
+  }
+
+  /* Garis putus-putus ala struk */
+  .dash {
+    height: 1px;
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.16) 50%, transparent 0);
+    background-size: 10px 1px;
+    background-repeat: repeat-x;
+  }
+
+  /* Bar total yang menempel di bawah layar ponsel */
+  .dock {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(28, 28, 28, 0.95), rgba(28, 28, 28, 0.99));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .qr-frame {
