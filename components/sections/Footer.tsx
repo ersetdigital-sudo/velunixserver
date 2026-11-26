@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { getActiveGames, getSocialMedia } from "@/lib/db";
-import type { DbGameWithNominals } from "@/lib/db";
+import { getStorefront } from "@/lib/storefront";
+import { WA_DISPLAY, waLink } from "@/lib/ppob";
 
 export async function Footer() {
-  const [games, social] = await Promise.all([getActiveGames(), getSocialMedia()]);
+  const { games, ppob } = await getStorefront();
+  const wa = waLink();
 
   return (
     <footer className="border-t border-white/10 py-14">
@@ -12,27 +13,32 @@ export async function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
           <div>
             <div className="flex items-center gap-2.5">
-              <LogoMark className="w-7 h-7 shrink-0" />
-              <span className="font-display text-lg font-extrabold">Nexivora</span>
+              <LogoMark className="w-7 h-7 shrink-0" id="vlxGoldFooter" />
+              <span className="font-display text-lg font-extrabold">
+                Velunix<span className="text-gold">server</span>
+              </span>
             </div>
-            <p className="mt-4 max-w-xs text-sm text-[#8A93A8]">Layanan top up game otomatis dengan proses cepat, pembayaran lengkap, dan dukungan 24 jam.</p>
+            <p className="mt-4 max-w-xs text-sm text-muted">
+              Top up game dan PPOB dalam satu tempat. Bayar lewat QRIS, status pesanan bisa dilacak pakai kode invoice.
+            </p>
           </div>
           <nav aria-label="Menu footer">
             <h3 className="text-sm font-bold">Menu</h3>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-[#8A93A8]">
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-muted">
               <li><a href="#top" className="hover:text-white transition-colors">Home</a></li>
-              <li><a href="#games" className="hover:text-white transition-colors">Pilih Game</a></li>
-              <li><a href="#topup" className="hover:text-white transition-colors">Form Order</a></li>
+              <li><a href="#game" className="hover:text-white transition-colors">Game</a></li>
+              <li><a href="#ppob" className="hover:text-white transition-colors">PPOB</a></li>
               <li><a href="#cara" className="hover:text-white transition-colors">Cara Order</a></li>
               <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
+              <li><Link href="/invoice/" className="hover:text-white transition-colors">Cek Invoice</Link></li>
             </ul>
           </nav>
           <div>
             <h3 className="text-sm font-bold">Game</h3>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-[#8A93A8]">
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-muted">
               {games.map((game) => (
                 <li key={game.slug}>
-                  <Link href={`/top-up/${game.slug}`} className="hover:text-white transition-colors">
+                  <Link href={`/top-up/${game.slug}/`} className="hover:text-white transition-colors">
                     Top up {game.name}
                   </Link>
                 </li>
@@ -40,37 +46,33 @@ export async function Footer() {
             </ul>
           </div>
           <div>
-            <h3 className="text-sm font-bold">Sosial Media</h3>
-            <div className="mt-4 flex gap-2.5">
-              {social.instagram && (
-                <a href={social.instagram} target="_blank" rel="noopener noreferrer" className="rounded-xl p-2.5 border border-white/10 transition hover:border-white/30 hover:bg-white/[.04]" aria-label="Instagram Nexivora">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg>
-                </a>
+            <h3 className="text-sm font-bold">PPOB &amp; Kontak</h3>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-muted">
+              {ppob.map((service) => (
+                <li key={service.slug}>
+                  <Link href={`/top-up/${service.slug}/`} className="hover:text-white transition-colors">
+                    {service.name}
+                  </Link>
+                </li>
+              ))}
+              {wa && (
+                <li>
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                    WhatsApp {WA_DISPLAY}
+                  </a>
+                </li>
               )}
-              {social.whatsapp && (
-                <a href={`https://wa.me/${social.whatsapp}`} target="_blank" rel="noopener noreferrer" className="rounded-xl p-2.5 border border-white/10 transition hover:border-white/30 hover:bg-white/[.04]" aria-label="WhatsApp Nexivora">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.7A9 9 0 1 1 21 12z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5" /></svg>
-                </a>
-              )}
-              {social.email && (
-                <a href={`mailto:${social.email}`} className="rounded-xl p-2.5 border border-white/10 transition hover:border-white/30 hover:bg-white/[.04]" aria-label="Email dukungan Nexivora">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7l8 6 8-6" /></svg>
-                </a>
-              )}
-              {!social.instagram && !social.whatsapp && !social.email && (
-                <span className="text-sm text-[#8A93A8]">Belum dikonfigurasi</span>
-              )}
-            </div>
-            <p className="mt-5 text-xs leading-relaxed text-[#8A93A8]">
-              Disclaimer: Nexivora adalah penyedia layanan top up independen dan tidak berafiliasi dengan
-              Moonton, Garena, Tencent, maupun Activision. Seluruh nama game dan merek adalah milik
-              pemegang hak masing-masing.
-            </p>
+            </ul>
           </div>
         </div>
-        <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#8A93A8]">
-          <p>© 2026 Nexivora. Seluruh hak dilindungi.</p>
-          <p className="font-mono">nexivora.store</p>
+        <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted">
+          Disclaimer: Velunixserver adalah penyedia layanan top up independen dan tidak berafiliasi dengan Moonton, Garena,
+          Tencent, Activision, maupun operator seluler dan penyedia dompet digital. Seluruh nama game dan merek adalah milik
+          pemegang hak masing-masing.
+        </p>
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-muted">
+          <p>© 2026 Velunixserver. Seluruh hak dilindungi.</p>
+          <p className="font-mono">velunixserver.com</p>
         </div>
       </div>
     </footer>

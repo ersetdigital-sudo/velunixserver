@@ -1,9 +1,11 @@
+const rawUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://velunixserver.com";
+
 export const site = {
-  name: "Nexivora",
+  name: "Velunixserver",
   description:
-    "Nexivora adalah layanan top up game otomatis: top up Mobile Legends, Free Fire, PUBG Mobile, Call of Duty Mobile, dan Magic Chess Go Go. Proses cepat, pembayaran lengkap, aman, online 24 jam.",
-  url: "https://nexivora.store",
+    "Velunixserver adalah layanan top up game dan PPOB: Mobile Legends, Free Fire, PUBG Mobile, Call of Duty Mobile, Magic Chess Go Go, plus pulsa, paket data, e-wallet, token PLN, dan BPJS. Bayar lewat QRIS, status pesanan bisa dilacak.",
+  url: rawUrl.replace(/\/+$/, ""),
   locale: "id_ID",
-  themeColor: "#07090F",
-  ogImage: "/images/og-nexivora.png",
+  themeColor: "#1C1C1C",
+  ogImage: "/images/og-velunixserver.png",
 } as const;

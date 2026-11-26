@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #07090F;
-  --color-panel: #0E121C;
-  --color-raise: #141926;
-  --color-fg: #F4F6FB;
-  --color-gold: #7C5CFF;
-  --color-gold-bright: #22D3EE;
-  --color-gold-deep: #6D45F5;
-  --color-muted: #8A93A8;
+  --color-ink: #1C1C1C;
+  --color-panel: #242424;
+  --color-raise: #2C2C2C;
+  --color-fg: #FFF8E6;
+  --color-gold: #F5B700;
+  --color-gold-bright: #FFD24D;
+  --color-gold-deep: #C99700;
+  --color-muted: #A9A18F;
 
   --font-sans: var(--font-manrope);
   --font-display: var(--font-sora);
 
   --radius-card: 1.25rem;
-  --shadow-card: 0 24px 60px -30px rgba(124, 92, 255, 0.55);
+  --shadow-card: 0 24px 60px -30px rgba(245, 183, 0, 0.55);
 }
 
 @layer base {
@@ -53,9 +53,9 @@
 }
 
 @layer components {
-  /* Violet-cyan gradient headline text */
+  /* Gradien krem ke emas untuk judul */
   .gold-text {
-    background: linear-gradient(100deg, #FFFFFF 20%, #7C5CFF 60%, #22D3EE);
+    background: linear-gradient(100deg, #FFF8E6 20%, #F5B700 60%, #FFD24D);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -86,10 +86,10 @@
     }
   }
 
-  /* Product card with violet hover lift */
+  /* Kartu dengan efek angkat saat disentuh */
   .card {
     position: relative;
-    background: linear-gradient(160deg, #0E121C 0%, #07090F 100%);
+    background: linear-gradient(160deg, #242424 0%, #1C1C1C 100%);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-card);
     overflow: hidden;
@@ -102,14 +102,14 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(120% 90% at 50% 0%, rgba(124, 92, 255, 0.14), transparent 60%);
+    background: radial-gradient(120% 90% at 50% 0%, rgba(245, 183, 0, 0.14), transparent 60%);
     opacity: 0;
     transition: opacity 0.35s;
     pointer-events: none;
   }
   .card:hover {
     transform: translateY(-6px);
-    border-color: rgba(124, 92, 255, 0.45);
+    border-color: rgba(245, 183, 0, 0.45);
     box-shadow: var(--shadow-card);
   }
   .card:hover::after {
@@ -124,12 +124,12 @@
     }
   }
 
-  /* Primary violet-cyan button */
+  /* Tombol utama emas */
   .btn-gold {
-    background: linear-gradient(100deg, #6D45F5, #0E93B8);
-    color: #FFFFFF;
+    background: linear-gradient(100deg, #F5B700, #FFD24D);
+    color: #1C1C1C;
     transition: filter 0.2s, transform 0.2s;
-    box-shadow: 0 10px 34px -12px rgba(124, 92, 255, 0.75);
+    box-shadow: 0 10px 34px -12px rgba(245, 183, 0, 0.45);
   }
   .btn-gold:hover {
     filter: brightness(1.08);
@@ -214,11 +214,11 @@
   /* Checkout sheet */
   .pay-card {
     width: 100%;
-    background: linear-gradient(170deg, #0E121C, #07090F);
-    border: 1px solid rgba(124, 92, 255, 0.22);
+    background: linear-gradient(170deg, #242424, #1C1C1C);
+    border: 1px solid rgba(245, 183, 0, 0.22);
     border-radius: 26px;
     padding: 26px 22px;
-    box-shadow: 0 40px 120px -40px rgba(124, 92, 255, 0.35);
+    box-shadow: 0 40px 120px -40px rgba(245, 183, 0, 0.35);
     animation: sheetIn 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
   }
   @keyframes sheetIn {
@@ -259,7 +259,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 18px;
-    background: rgba(7, 9, 15, 0.72);
+    background: rgba(28, 28, 28, 0.72);
     color: #fff;
     font-family: var(--font-sora);
     font-size: 13px;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { site } from "@/lib/site";
 
 export interface BreadcrumbItem {
   label: string;
@@ -22,7 +23,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
               {isLast || !item.href ? (
                 <span className="text-white/60">{item.label}</span>
               ) : (
-                <Link href={item.href} className="hover:text-white/80 transition">
+                <Link href={item.href} className="inline-flex items-center hover:text-white/80 transition">
                   {item.label}
                 </Link>
               )}
@@ -42,7 +43,7 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
       "@type": "ListItem",
       position: i + 1,
       name: item.label,
-      ...(item.href ? { item: `https://toplixa.com${item.href}` } : {}),
+      ...(item.href ? { item: `${site.url}${item.href}` } : {}),
     })),
   };
 }

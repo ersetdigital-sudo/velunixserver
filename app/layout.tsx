@@ -36,8 +36,8 @@ const sora = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "Nexivora — Top Up Game Cepat, Aman, Otomatis 24 Jam",
-    template: "%s — Nexivora",
+    default: "Velunixserver — Top Up Game & PPOB, Bayar QRIS",
+    template: "%s — Velunixserver",
   },
   description: site.description,
   alternates: {
@@ -47,15 +47,15 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.name,
     locale: site.locale,
-    title: "Nexivora — Top Up Game Cepat, Aman, Otomatis 24 Jam",
-    description: "Top up diamond, UC, dan CP secara otomatis. Pembayaran lengkap, proses cepat, layanan online 24 jam.",
+    title: "Velunixserver — Top Up Game & PPOB, Bayar QRIS",
+    description: "Top up game, pulsa, paket data, e-wallet, token PLN, dan BPJS. Harga tampil di awal, bayar lewat QRIS, status bisa dilacak.",
     url: site.url,
-    images: [{ url: site.ogImage, width: 1200, height: 624, alt: "Nexivora — Top Up Game Cepat, Aman, Otomatis 24 Jam" }],
+    images: [{ url: site.ogImage, width: 1200, height: 630, alt: "Velunixserver — Top Up Game & PPOB, Bayar QRIS" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Nexivora — Top Up Game Cepat, Aman, Otomatis 24 Jam",
-    description: "Top up diamond, UC, dan CP secara otomatis. Pembayaran lengkap, proses cepat, layanan online 24 jam.",
+    title: "Velunixserver — Top Up Game & PPOB, Bayar QRIS",
+    description: "Top up game, pulsa, paket data, e-wallet, token PLN, dan BPJS. Harga tampil di awal, bayar lewat QRIS, status bisa dilacak.",
     images: [site.ogImage],
   },
   robots: {
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="id"

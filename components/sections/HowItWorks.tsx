@@ -4,32 +4,32 @@ const STEPS = [
   {
     num: "01",
     icon: "gamepad",
-    title: "Pilih Game",
-    desc: "Tentukan game yang ingin kamu isi ulang.",
+    title: "Pilih Layanan",
+    desc: "Game favorit atau PPOB seperti pulsa, paket data, e-wallet, dan token PLN.",
   },
   {
     num: "02",
     icon: "id",
-    title: "Masukkan User ID",
-    desc: "Sertakan Zone ID bila game memerlukannya.",
+    title: "Isi Tujuan",
+    desc: "User ID game (plus Zone ID bila perlu) atau nomor HP / ID pelanggan.",
   },
   {
     num: "03",
     icon: "coin",
     title: "Pilih Nominal",
-    desc: "Pilih jumlah diamond, UC, atau CP.",
+    desc: "Harga tampil di awal. Untuk pulsa dan paket data, operator terdeteksi otomatis.",
   },
   {
     num: "04",
     icon: "pay",
-    title: "Bayar",
-    desc: "Selesaikan pembayaran dengan metode favoritmu.",
+    title: "Bayar QRIS",
+    desc: "Scan QRIS dari e-wallet atau m-banking apa pun, lalu tekan Saya Sudah Bayar.",
   },
   {
     num: "05",
     icon: "rocket",
-    title: "Top Up Diproses",
-    desc: "Sistem memproses pesanan secara otomatis.",
+    title: "Lacak Pesanan",
+    desc: "Admin mengecek pembayaran, lalu kamu bisa cek statusnya pakai kode invoice.",
   },
 ];
 
@@ -46,21 +46,21 @@ export function HowItWorks() {
     <section id="cara" className="sect border-t border-white/10">
       <div className="max-w-6xl mx-auto px-5">
         <Reveal className="max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-[.2em] text-[#7C5CFF]">03 — Panduan</p>
+          <p className="font-mono text-xs uppercase tracking-[.2em] text-gold">03 — Panduan</p>
           <h2 className="mt-3 font-display text-3xl sm:text-5xl font-extrabold">Cara order</h2>
-          <p className="mt-4 text-[#8A93A8]">Lima langkah, selesai dalam hitungan menit.</p>
+          <p className="mt-4 text-muted">Lima langkah, selesai dalam hitungan menit.</p>
         </Reveal>
         <ol className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-3.5">
           {STEPS.map((step, i) => (
             <Reveal key={step.num} delay={i * 80} className="card p-5">
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-[#22D3EE]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-gold-bright">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[step.icon] }} />
                 </span>
-                <span className="font-mono text-xs text-[#8A93A8]">{step.num}</span>
+                <span className="font-mono text-xs text-muted">{step.num}</span>
               </div>
               <h3 className="mt-4 text-base font-bold">{step.title}</h3>
-              <p className="mt-1.5 text-sm text-[#8A93A8]">{step.desc}</p>
+              <p className="mt-1.5 text-sm text-muted">{step.desc}</p>
             </Reveal>
           ))}
         </ol>

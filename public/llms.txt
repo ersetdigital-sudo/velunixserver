@@ -1,0 +1,16 @@
+# Velunixserver
+
+Velunixserver adalah layanan top up game dan PPOB: Mobile Legends, Free Fire, PUBG Mobile, Call of Duty Mobile, Magic Chess Go Go, plus pulsa, paket data, e-wallet, token PLN, dan BPJS.
+
+## Info utama
+
+- Harga dan nominal tampil sebelum membayar
+- Pembayaran lewat QRIS (semua e-wallet dan m-banking), dicek admin
+- Tanpa login akun game: cukup User ID atau nomor tujuan
+- Status pesanan bisa dilacak di /invoice memakai kode invoice berawalan VLX-
+
+## Cara order
+
+1. Pilih layanan lalu isi User ID (atau nomor HP).
+2. Pilih nominal dan scan QRIS.
+3. Tekan Saya Sudah Bayar, simpan kode invoice, lalu lacak statusnya.

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Modul admin dipakai bersama semua brand dan tidak diubah per repo.
+    "modules/admin/**",
   ]),
 ]);
 

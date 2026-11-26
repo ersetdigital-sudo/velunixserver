@@ -1,113 +1,81 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { drawDemoQR } from "@/lib/qr";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { rupiah } from "@/lib/format";
+import { waLink } from "@/lib/ppob";
 
 export interface CheckoutOrder {
-  game: string;
-  userId: string;
-  serverId: string;
-  nominalLabel: string;
-  price: number;
+  /** Kode invoice dari database, mis. VLX-AB12CD. */
+  ref: string;
   total: number;
-  orderId: string;
-  qrisUrl?: string;
+  /** Batas bayar (ms epoch) dari database. */
+  expiresAt: number;
+  lines: [string, string][];
 }
 
 interface CheckoutOverlayProps {
   order: CheckoutOrder;
+  qrisUrl: string | null;
   onClose: () => void;
 }
 
-type Step = "pay" | "done" | "expired";
+type Step = "pay" | "verify" | "expired";
 
-const DURATION = 300;
-const RING_C = 119.4;
+function secondsUntil(target: number) {
+  return Math.max(0, Math.ceil((target - Date.now()) / 1000));
+}
 
-export function CheckoutOverlay({ order, onClose }: CheckoutOverlayProps) {
-  const [step, setStep] = useState<Step>("pay");
-  const [secondsLeft, setSecondsLeft] = useState(DURATION);
-  const [deliverMsg, setDeliverMsg] = useState("Mengirim item… estimasi < 10 detik");
-  const [confetti, setConfetti] = useState<{ id: number; left: number; delay: number; color: string }[]>([]);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+export function CheckoutOverlay({ order, qrisUrl, onClose }: CheckoutOverlayProps) {
+  const [step, setStep] = useState<Step>(() => (secondsUntil(order.expiresAt) > 0 ? "pay" : "expired"));
+  const [secondsLeft, setSecondsLeft] = useState(() => secondsUntil(order.expiresAt));
+  const [copied, setCopied] = useState(false);
 
-  const expire = useCallback(() => {
-    setStep("expired");
-  }, []);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (canvas) drawDemoQR(canvas, order.orderId);
-  }, [order.orderId]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          expire();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [expire]);
+  // Lama bayar penuh = sisa waktu saat overlay dibuka; dipakai untuk lingkaran timer.
+  const [duration] = useState(() => Math.max(1, secondsUntil(order.expiresAt)));
 
   useEffect(() => {
     if (step !== "pay") return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [step, onClose]);
+    const timer = window.setInterval(() => {
+      const next = secondsUntil(order.expiresAt);
+      setSecondsLeft(next);
+      if (next <= 0) setStep("expired");
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [step, order.expiresAt]);
 
   useEffect(() => {
-    if (step === "pay") {
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = "";
-      };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && step !== "pay") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [step, onClose]);
+
+  const copyRef = async () => {
+    try {
+      await navigator.clipboard.writeText(order.ref);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard tidak tersedia */
     }
-  }, [step]);
-
-  const handlePaid = () => {
-    setStep("done");
-    setDeliverMsg("Mengirim item… estimasi < 10 detik");
-    const colors = ["#7C5CFF", "#a78bfa", "#34d399", "#ffffff"];
-    const pieces = Array.from({ length: 26 }, (_, i) => ({
-      id: Date.now() + i,
-      left: Math.random() * 100,
-      delay: Math.random() * 0.6,
-      color: colors[i % colors.length],
-    }));
-    setConfetti(pieces);
-    window.setTimeout(() => setConfetti([]), 3400);
-    window.setTimeout(() => setDeliverMsg("Item sedang diproses. Cek game dalam beberapa detik."), 3200);
   };
 
-  const handleRetry = () => {
-    setStep("pay");
-    setSecondsLeft(DURATION);
-  };
-
-  const ringOffset = RING_C * (1 - secondsLeft / DURATION);
+  const RING_C = 119.4;
+  const ringOffset = RING_C * (1 - Math.min(1, secondsLeft / duration));
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
-  const low = secondsLeft <= 30;
+  const low = secondsLeft <= 60;
+  const proof = waLink(`Halo admin Velunixserver, saya sudah bayar QRIS untuk invoice ${order.ref}.`);
 
   return (
-    <div
-      id="pay"
-      className="fixed inset-0 z-[80]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Pembayaran Nexivora"
-      style={{ display: step === "done" || step === "expired" ? undefined : "block" }}
-    >
-      <div className="absolute inset-0 bg-[rgba(3,3,4,.82)] backdrop-blur-[14px]" onClick={onClose} />
+    <div id="pay" className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Pembayaran Velunixserver">
+      <div className="absolute inset-0 bg-[rgba(10,10,10,.84)] backdrop-blur-[14px]" onClick={step === "pay" ? undefined : onClose} />
       <div className="relative max-w-[440px] mx-auto h-full overflow-y-auto py-6 px-4 flex items-start sm:items-center">
         <div className="pay-card" style={{ borderRadius: 26 }}>
           {step === "pay" && (
@@ -127,14 +95,17 @@ export function CheckoutOverlay({ order, onClose }: CheckoutOverlayProps) {
                 </button>
               </div>
 
-              <div className="mt-5 flex items-center gap-3 hairline rounded-2xl px-4 py-3 bg-[#0f0f11]">
-                <svg className="timer-ring" viewBox="0 0 44 44" aria-hidden="true">
-                  <circle cx="22" cy="22" r="19" stroke="rgba(255,255,255,.09)" />
+              <div className="mt-5 flex items-center gap-3 hairline rounded-2xl px-4 py-3 bg-panel">
+                <svg className="timer-ring w-[46px] h-[46px] -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                  <circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" stroke="rgba(255,255,255,.09)" />
                   <circle
                     cx="22"
                     cy="22"
                     r="19"
-                    stroke={low ? "#f87171" : "#7C5CFF"}
+                    fill="none"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    stroke={low ? "#f87171" : "#F5B700"}
                     strokeDasharray={String(RING_C)}
                     strokeDashoffset={String(ringOffset)}
                   />
@@ -150,48 +121,38 @@ export function CheckoutOverlay({ order, onClose }: CheckoutOverlayProps) {
                 </span>
               </div>
 
-              <div className="mt-5 relative" style={{ background: "#fff", borderRadius: 18, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+              <div className="mt-5 relative bg-white rounded-[18px] p-3.5 flex flex-col items-center gap-2">
                 <div className="flex items-center gap-2 self-start">
-                  <span className="font-display text-[13px] font-bold tracking-tight text-[#0b0b0c]">QRIS</span>
-                  <span className="text-[9px] text-[#0b0b0c]/50 uppercase tracking-[.18em]">Nexivora</span>
+                  <span className="font-display text-[13px] font-bold tracking-tight text-[#1C1C1C]">QRIS</span>
+                  <span className="text-[9px] text-[#1C1C1C]/50 uppercase tracking-[.18em]">Velunixserver</span>
                 </div>
-                {order.qrisUrl ? (
+                {qrisUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={order.qrisUrl}
-                    alt="QRIS Nexivora"
-                    width={190}
-                    height={190}
-                    style={{ width: "min(58vw, 190px)", height: "auto", borderRadius: 6, objectFit: "contain" }}
+                    src={qrisUrl}
+                    alt="Kode QRIS Velunixserver"
+                    width={230}
+                    height={230}
+                    style={{ width: "min(62vw, 230px)", height: "auto", borderRadius: 6, objectFit: "contain" }}
                   />
                 ) : (
-                  <canvas ref={canvasRef} width={180} height={180} style={{ width: "min(58vw, 190px)", height: "min(58vw, 190px)", imageRendering: "pixelated", borderRadius: 6 }} />
+                  <p className="grid aspect-square w-[min(62vw,230px)] place-items-center p-4 text-center text-sm text-[#1C1C1C]/70">
+                    QRIS belum tersedia. Hubungi admin lewat WhatsApp untuk menyelesaikan pembayaran.
+                  </p>
                 )}
-                <p className="text-[10px] text-[#0b0b0c]/55 pb-1">Satu QR untuk semua e-wallet &amp; m-banking</p>
+                <p className="text-[10px] text-[#1C1C1C]/55 pb-1">Satu QR untuk semua e-wallet &amp; m-banking</p>
               </div>
 
               <div className="mt-5 space-y-2.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-white/40">Game</span>
-                  <span className="text-white/85">{order.game}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">User ID</span>
-                  <span className="text-white/85">{order.userId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">Server ID</span>
-                  <span className="text-white/85">{order.serverId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">Paket</span>
-                  <span className="text-white/85">
-                    {order.nominalLabel} · {rupiah(order.price)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">Order ID</span>
-                  <span className="text-white/60 text-xs font-mono">{order.orderId}</span>
+                {order.lines.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4">
+                    <span className="text-white/40">{label}</span>
+                    <span className="text-white/85 text-right break-words">{value}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between gap-4">
+                  <span className="text-white/40">Kode invoice</span>
+                  <span className="text-white/60 text-xs font-mono">{order.ref}</span>
                 </div>
                 <div className="border-t border-white/5 pt-3 flex justify-between items-center">
                   <span className="text-white/40">Total</span>
@@ -199,74 +160,68 @@ export function CheckoutOverlay({ order, onClose }: CheckoutOverlayProps) {
                 </div>
               </div>
 
-              <button type="button" onClick={handlePaid} className="btn-gold w-full font-semibold py-3.5 rounded-xl mt-5 transition">
+              <button type="button" onClick={() => setStep("verify")} className="btn-gold w-full font-semibold py-3.5 rounded-xl mt-5 transition">
                 Saya Sudah Bayar
               </button>
-              <button type="button" onClick={onClose} className="w-full text-xs text-white/35 hover:text-white/70 transition mt-3">
-                Batalkan pesanan
-              </button>
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-white/35">
+                Pesananmu sudah tercatat dengan kode di atas. Simpan kodenya untuk melacak status.
+              </p>
             </div>
           )}
 
-          {step === "done" && (
-            <div className="relative overflow-hidden text-center py-2">
-              {confetti.map((c) => (
-                <span
-                  key={c.id}
-                  className="conf"
-                  style={{ left: `${c.left}%`, background: c.color, animationDelay: `${c.delay}s` }}
-                />
-              ))}
+          {step === "verify" && (
+            <div className="text-center py-2">
               <div
                 className="check-pop mx-auto w-20 h-20 rounded-full flex items-center justify-center"
-                style={{ background: "radial-gradient(circle at 50% 35%,rgba(52,211,153,.22),rgba(52,211,153,.05))", border: "1px solid rgba(52,211,153,.35)" }}
+                style={{ background: "radial-gradient(circle at 50% 35%,rgba(245,183,0,.22),rgba(245,183,0,.05))", border: "1px solid rgba(245,183,0,.35)" }}
               >
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F5B700" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
                 </svg>
               </div>
-              <h3 className="font-display text-2xl font-semibold mt-6">Pembayaran berhasil</h3>
-              <p className="text-white/50 text-sm font-light mt-2">Terima kasih! Item sedang dikirim ke akunmu.</p>
+              <h3 className="font-display text-2xl font-semibold mt-6">Pembayaran sedang dicek</h3>
+              <p className="text-white/55 text-sm font-light mt-2">
+                Admin akan memeriksa pembayaranmu. Kalau status belum berubah, kirim bukti bayar lewat WhatsApp.
+              </p>
 
-              <div className="mt-6 hairline rounded-2xl p-4 text-left space-y-2.5 text-sm bg-[#0f0f11]">
-                <div className="flex justify-between">
-                  <span className="text-white/40">Order ID</span>
-                  <span className="text-white/70 text-xs font-mono">{order.orderId}</span>
+              <div className="mt-6 hairline rounded-2xl p-4 text-left space-y-2.5 text-sm bg-panel">
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-white/40">Kode invoice</span>
+                  <button type="button" onClick={copyRef} className="font-mono text-xs text-gold hover:text-gold-bright transition">
+                    {order.ref} · {copied ? "Tersalin ✓" : "Salin"}
+                  </button>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">Game</span>
-                  <span className="text-white/85">{order.game}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">User ID</span>
-                  <span className="text-white/85">{order.userId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/40">Paket</span>
-                  <span className="text-white/85">{order.nominalLabel}</span>
-                </div>
+                {order.lines.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4">
+                    <span className="text-white/40">{label}</span>
+                    <span className="text-white/85 text-right break-words">{value}</span>
+                  </div>
+                ))}
                 <div className="border-t border-white/5 pt-2.5 flex justify-between">
-                  <span className="text-white/40">Dibayar</span>
+                  <span className="text-white/40">Total</span>
                   <span className="gold-text font-display font-semibold">{rupiah(order.total)}</span>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-center gap-2 text-xs text-emerald-300/80">
-                <span className="pulse-dot" /> {deliverMsg}
-              </div>
-
-              <button type="button" onClick={onClose} className="btn-gold w-full font-semibold py-3.5 rounded-xl mt-6 transition">
-                Selesai
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  window.location.hash = "#topup";
-                }}
-                className="w-full text-xs text-white/35 hover:text-white/70 transition mt-3"
+              <Link
+                href={`/invoice/?id=${encodeURIComponent(order.ref)}`}
+                className="btn-gold flex w-full items-center justify-center font-semibold py-3.5 rounded-xl mt-6 transition"
               >
-                Top up lagi
+                Lacak Pesanan
+              </Link>
+              {proof && (
+                <a
+                  href={proof}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 flex w-full items-center justify-center rounded-xl border border-white/10 py-3 text-sm font-semibold transition hover:border-white/30 hover:bg-white/[.04]"
+                >
+                  Kirim bukti bayar via WhatsApp
+                </a>
+              )}
+              <button type="button" onClick={onClose} className="w-full text-xs text-white/35 hover:text-white/70 transition mt-3">
+                Tutup
               </button>
             </div>
           )}
@@ -277,18 +232,18 @@ export function CheckoutOverlay({ order, onClose }: CheckoutOverlayProps) {
                 className="mx-auto w-20 h-20 rounded-full flex items-center justify-center"
                 style={{ border: "1px solid rgba(255,255,255,.12)", background: "rgba(255,255,255,.03)" }}
               >
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9a9a9f" strokeWidth="2" strokeLinecap="round">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a9a18f" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v5l3 2" />
                 </svg>
               </div>
-              <h3 className="font-display text-2xl font-semibold mt-6">Waktu habis</h3>
-              <p className="text-white/50 text-sm font-light mt-2">QRIS sudah kedaluwarsa. Buat pesanan baru untuk melanjutkan.</p>
-              <button type="button" onClick={handleRetry} className="btn-gold w-full font-semibold py-3.5 rounded-xl mt-6 transition">
-                Buat QRIS Baru
-              </button>
-              <button type="button" onClick={onClose} className="w-full text-xs text-white/35 hover:text-white/70 transition mt-3">
-                Tutup
+              <h3 className="font-display text-2xl font-semibold mt-6">Waktu bayar habis</h3>
+              <p className="text-white/55 text-sm font-light mt-2">
+                Batas pembayaran untuk {order.ref} sudah lewat. Buat pesanan baru untuk melanjutkan. Kalau kamu sudah terlanjur
+                membayar, hubungi admin dengan kode invoice ini.
+              </p>
+              <button type="button" onClick={onClose} className="btn-gold w-full font-semibold py-3.5 rounded-xl mt-6 transition">
+                Buat Pesanan Baru
               </button>
             </div>
           )}
